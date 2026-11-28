@@ -21,9 +21,9 @@ jobs:
 
       - name: Extract VietPhrase Android source archive
         run: |
-          test -f VietPhraseAndroid-prototype-1.1.0.zip
+          test -f VietPhraseAndroid-prototype-1.1.1.zip
           mkdir -p /tmp/vietphrase-source
-          unzip -q VietPhraseAndroid-prototype-1.1.0.zip -d /tmp/vietphrase-source
+          unzip -q VietPhraseAndroid-prototype-1.1.1.zip -d /tmp/vietphrase-source
           test -d /tmp/vietphrase-source/vp109work
           cp -a /tmp/vietphrase-source/vp109work/. .
 

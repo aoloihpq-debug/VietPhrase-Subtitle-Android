@@ -3287,7 +3287,7 @@ async function __BSL_HANDLE_MESSAGE__(message) {
   const NAME2_SHAS_KEY = "vpName2GithubShas";
   const NAME2_LAST_SYNC_KEY = "vpName2LastSync";
   const NAME2_DEFAULT_FOLDER = ""; // mặc định: gốc repo (cùng chỗ với compiled-*.vpt.gz)
-  const NAME2_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000;
+  const NAME2_SYNC_INTERVAL_MS = 30 * 60 * 1000;
   let name2Syncing = false;
 
   async function getName2Folder() {
@@ -3347,7 +3347,6 @@ async function __BSL_HANDLE_MESSAGE__(message) {
       const base = await getBaseUrl();
       const folder = await getName2Folder();
       const files = await listName2Files(base, folder);
-      await rawSet(NAME2_LAST_SYNC_KEY, encode(Date.now())); // chỉ ghi nhận khi đọc được danh sách
       const shas = decode(await rawGet(NAME2_SHAS_KEY)) || {};
       let updated = 0; let skipped = 0; let failed = 0;
       for (const file of files) {
@@ -3355,7 +3354,8 @@ async function __BSL_HANDLE_MESSAGE__(message) {
           // Name2 toàn cục: gộp vào Name2 đang lưu (mục từ GitHub ghi đè mục trùng, mục chỉ có ở máy được giữ).
           if (file.sha && shas.global === file.sha) { skipped += 1; continue; }
           try {
-            const r = await gmRequest({ url: file.url, timeout: 60000, anonymous: true });
+            const cacheBustedUrl = file.url + (file.url.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(file.sha || Date.now());
+            const r = await gmRequest({ url: cacheBustedUrl, timeout: 60000, anonymous: true });
             if (r.status < 200 || r.status >= 300) throw new Error("HTTP " + r.status);
             const remote = core.parseDictionaryText(String(r.responseText || ""));
             if (!remote.length) { skipped += 1; continue; }
@@ -3372,7 +3372,8 @@ async function __BSL_HANDLE_MESSAGE__(message) {
         const id = core.generateProfileId(parsed.priority, parsed.host, parsed.pathPrefix);
         if (file.sha && shas[id] === file.sha) { skipped += 1; continue; }
         try {
-          const r = await gmRequest({ url: file.url, timeout: 60000, anonymous: true });
+          const cacheBustedUrl = file.url + (file.url.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(file.sha || Date.now());
+            const r = await gmRequest({ url: cacheBustedUrl, timeout: 60000, anonymous: true });
           if (r.status < 200 || r.status >= 300) throw new Error("HTTP " + r.status);
           const entries = core.parseDictionaryText(String(r.responseText || ""));
           if (!entries.length) { skipped += 1; continue; }
@@ -3385,6 +3386,8 @@ async function __BSL_HANDLE_MESSAGE__(message) {
         } catch (e) { failed += 1; }
       }
       await rawSet(NAME2_SHAS_KEY, encode(shas));
+      // Chỉ đánh dấu đã đồng bộ khi mọi file đều tải thành công; lỗi mạng sẽ được thử lại sớm.
+      if (failed === 0) await rawSet(NAME2_LAST_SYNC_KEY, encode(Date.now()));
       return { total: files.length, updated, skipped, failed };
     } finally {
       name2Syncing = false;
@@ -3433,8 +3436,13 @@ async function __BSL_HANDLE_MESSAGE__(message) {
     for (const [label, fn] of commands) registerMenu(label, () => runCommand(fn));
   }
 
-  // Tự đồng bộ Name2 (tối đa 6 giờ một lần) ở frame chính, sau khi trang tải xong.
-  if (IS_TOP) setTimeout(() => { syncName2(false).catch(() => {}); }, 4000);
+  // Tự đồng bộ Name2 ở frame chính: lần đầu sau khi tải trang, sau đó mỗi 30 phút.
+  if (IS_TOP) {
+    setTimeout(() => { syncName2(false).catch(() => {}); }, 4000);
+    setInterval(() => {
+      if (document.visibilityState === "visible") syncName2(false).catch(() => {});
+    }, NAME2_SYNC_INTERVAL_MS);
+  }
 
   // ---------- Nút nổi ----------
   const FAB_SHOW_KEY = "vpShowFab";

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         VietPhrase + Bilibili Subtitle (All-in-One)
 // @namespace    vietphrase-bilibili-allinone
-// @version      1.0.2
+// @version      1.0.3
 // @description  VietPhrase dịch trang Trung + phụ đề gốc Bilibili hiển thị trực tiếp, kéo icon VP mượt, tùy chỉnh phụ đề và xuất SRT.
 // @match        http://*/*
 // @match        https://*/*
@@ -1754,7 +1754,37 @@ async function __BSL_HANDLE_MESSAGE__(message) {
   const Appearance = globalThis.BilibiliSubtitleAppearance;
 
   if (!Identity || !adapter || !Protocol || !Subtitle || !Srt || !Cues || !Appearance) {
-    console.error("[BilibiliSubtitleLite] Required modules are missing");
+    const missing = {
+      Identity: !Identity, Platform: !Platform, adapter: !adapter,
+      Protocol: !Protocol, Subtitle: !Subtitle, Srt: !Srt,
+      Cues: !Cues, Appearance: !Appearance
+    };
+    console.error("[BilibiliSubtitleLite] Required modules are missing", missing, location.href);
+
+    // Keep a visible diagnostic Bilibili button even when a subtitle module
+    // fails to initialize. This makes the failure observable on every Bilibili
+    // subdomain instead of silently leaving the user with no control.
+    const mountFallbackButton = () => {
+      if (!document.documentElement || document.getElementById("bsl-float-root")) return;
+      const root = document.createElement("div");
+      root.id = "bsl-float-root";
+      root.style.cssText = "position:fixed!important;right:64px!important;bottom:96px!important;z-index:2147483647!important;";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "bsl-float-btn";
+      btn.title = "Bilibili · Module chưa khởi tạo";
+      btn.setAttribute("aria-label", "Bilibili · Module chưa khởi tạo");
+      btn.style.cssText = "width:48px;height:48px;border:0;border-radius:50%;background:#00a1d6;color:white;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.35);";
+      btn.innerHTML = '<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><path d="M15 10 10 4M33 10l5-6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><rect x="5" y="12" width="38" height="29" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M16 24v6M32 24v6M18 35h12" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>';
+      btn.addEventListener("click", () => {
+        const detail = Object.entries(missing).filter(([, absent]) => absent).map(([name]) => name).join(", ");
+        alert("Bilibili Subtitle chưa khởi tạo. Module thiếu: " + (detail || "không rõ") + ". Hãy gửi ảnh/thông tin này để sửa tiếp.");
+      });
+      root.appendChild(btn);
+      document.documentElement.appendChild(root);
+    };
+    if (document.documentElement) mountFallbackButton();
+    else document.addEventListener("DOMContentLoaded", mountFallbackButton, { once: true });
     return;
   }
   globalThis.__BSL_INITIALIZED__ = true;

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         VietPhrase + Bilibili Subtitle (All-in-One)
 // @namespace    vietphrase-bilibili-allinone
-// @version      1.0.1
+// @version      1.0.2
 // @description  VietPhrase dịch trang Trung + phụ đề gốc Bilibili hiển thị trực tiếp, kéo icon VP mượt, tùy chỉnh phụ đề và xuất SRT.
 // @match        http://*/*
 // @match        https://*/*
@@ -487,8 +487,17 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function (adapters) {
   "use strict";
   function detect(value) {
-    try { const url = new URL(value); return !url.username && !url.password ? adapters.find(a => a?.origin === url.origin) || null : null; }
-    catch (_error) { return null; }
+    try {
+      const url = new URL(value);
+      if (url.username || url.password || !/^https?:$/.test(url.protocol)) return null;
+      return adapters.find((a) => {
+        if (!a?.origin) return false;
+        const origin = new URL(a.origin);
+        return url.hostname === origin.hostname ||
+          (origin.hostname === "www.bilibili.com" &&
+           (url.hostname === "bilibili.com" || url.hostname.endsWith(".bilibili.com")));
+      }) || null;
+    } catch (_error) { return null; }
   }
   function sameContext(current, request) {
     return Boolean(current && request && (current.platform || "bilibili") === (request.platform || "bilibili") && current.videoKey === request.videoKey && current.generationId === request.generationId);

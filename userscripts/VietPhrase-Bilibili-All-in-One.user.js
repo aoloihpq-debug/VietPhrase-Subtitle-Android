@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         VietPhrase + Bilibili Subtitle (All-in-One)
 // @namespace    vietphrase-bilibili-allinone
-// @version      1.0.3
+// @version      1.0.4
 // @description  VietPhrase dịch trang Trung + phụ đề gốc Bilibili hiển thị trực tiếp, kéo icon VP mượt, tùy chỉnh phụ đề và xuất SRT.
 // @match        http://*/*
 // @match        https://*/*

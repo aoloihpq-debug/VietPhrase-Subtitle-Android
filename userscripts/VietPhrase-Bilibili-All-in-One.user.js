@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         VietPhrase + Bilibili Subtitle (All-in-One)
 // @namespace    vietphrase-bilibili-allinone
-// @version      1.0.0
+// @version      1.0.1
 // @description  VietPhrase dịch trang Trung + phụ đề gốc Bilibili hiển thị trực tiếp, kéo icon VP mượt, tùy chỉnh phụ đề và xuất SRT.
 // @match        http://*/*
 // @match        https://*/*
@@ -1652,6 +1652,7 @@ async function __BSL_HANDLE_MESSAGE__(message) {
   -webkit-user-select: none;
   user-select: none;
 }
+#bsl-float-btn .bsl-bili-logo { width: 30px; height: 30px; display: block; flex: none; }
 #bsl-float-btn:active,
 #bsl-float-root.is-dragging #bsl-float-btn {
   cursor: grabbing;
@@ -2257,7 +2258,7 @@ async function __BSL_HANDLE_MESSAGE__(message) {
         <div class="row"><label for="bsl-float-op">Độ mờ nền</label><input type="range" id="bsl-float-op" min="0" max="100" step="5" value="60" /><span id="bsl-float-op-val">60%</span></div>
         <div id="bsl-float-note"></div>
       </div>
-      <button type="button" id="bsl-float-btn" title="Kéo để di chuyển · Bấm để mở">😀</button>`;
+      <button type="button" id="bsl-float-btn" title="Phụ đề Bilibili · Kéo để di chuyển · Bấm để mở" aria-label="Mở bảng phụ đề Bilibili"><svg class="bsl-bili-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M15 10 10 4M33 10l5-6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><rect x="5" y="12" width="38" height="29" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M16 24v6M32 24v6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M18 35h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>`;
     (document.documentElement || document.body).appendChild(root);
 
     const $ = (selector) => root.querySelector(selector);

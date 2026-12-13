@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         VietPhrase + Bilibili Subtitle (All-in-One)
 // @namespace    vietphrase-bilibili-allinone
-// @version      1.0.4
+// @version      1.0.5
 // @description  VietPhrase dịch trang Trung + phụ đề gốc Bilibili hiển thị trực tiếp, kéo icon VP mượt, tùy chỉnh phụ đề và xuất SRT.
 // @match        http://*/*
 // @match        https://*/*
@@ -3308,32 +3308,34 @@ async function __BSL_HANDLE_MESSAGE__(message) {
     if (info) {
       const path = [info.sub, folder].filter(Boolean).join("/");
       try {
-        const r = await gmRequest({
-          url: `https://api.github.com/repos/${info.owner}/${info.repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(info.branch)}`,
-          headers: { Accept: "application/vnd.github+json" },
-          timeout: 30000,
-          anonymous: true
-        });
+        const apiPath = path ? path.split("/").map(encodeURIComponent).join("/") : "";
+        const apiUrl = "https://api.github.com/repos/" + info.owner + "/" + info.repo + "/contents" + (apiPath ? "/" + apiPath : "") + "?ref=" + encodeURIComponent(info.branch);
+        const r = await gmRequest({ url: apiUrl, headers: { Accept: "application/vnd.github+json" }, timeout: 30000, anonymous: true });
         if (r.status >= 200 && r.status < 300) {
           const list = JSON.parse(r.responseText);
           if (Array.isArray(list)) {
-            return list
-              .filter((f) => f.type === "file" && /^Name2(-.+)?\.txt$/i.test(f.name))
+            const files = list.filter((f) => f.type === "file" && /^Name2(-.+)?\.txt$/i.test(f.name))
               .map((f) => ({ name: f.name, sha: f.sha, url: dirUrl + encodeURIComponent(f.name) }));
+            if (files.length) return files;
           }
         }
-      } catch (e) { /* thử index.txt */ }
+      } catch (e) { /* fallback tải trực tiếp Name2.txt */ }
     }
-    // Dự phòng khi API GitHub bị giới hạn: đọc name2/index.txt (mỗi dòng một tên file).
+    // Fallback trực tiếp: không phụ thuộc API liệt kê thư mục hoặc index.txt.
+    const directUrl = dirUrl + "Name2.txt";
+    try {
+      const r = await gmRequest({ url: directUrl + "?v=" + Date.now(), timeout: 60000, anonymous: true });
+      if (r.status >= 200 && r.status < 300 && String(r.responseText || "").trim()) {
+        return [{ name: "Name2.txt", sha: null, url: directUrl }];
+      }
+    } catch (e) { /* thử manifest dự phòng */ }
     const r2 = await gmRequest({ url: dirUrl + "index.txt", timeout: 30000, anonymous: true });
     if (r2.status >= 200 && r2.status < 300) {
-      return String(r2.responseText || "").split(/\r?\n/).map((x) => x.trim())
-        .filter((n) => /^Name2(-.+)?\.txt$/i.test(n))
-        .map((n) => ({ name: n, sha: null, url: dirUrl + encodeURIComponent(n) }));
+      const names = String(r2.responseText || "").split(/\r?\n/).map((x) => x.trim()).filter((n) => /^Name2(-.+)?\.txt$/i.test(n));
+      if (names.length) return names.map((n) => ({ name: n, sha: null, url: dirUrl + encodeURIComponent(n) }));
     }
-    throw new Error("không đọc được danh sách Name2 (" + dirUrl + ")");
+    throw new Error("không đọc được danh sách Name2 hoặc file Name2.txt (" + dirUrl + ")");
   }
-
   async function syncName2(force) {
     if (name2Syncing) return null;
     const core = g.vpName2Profiles;
